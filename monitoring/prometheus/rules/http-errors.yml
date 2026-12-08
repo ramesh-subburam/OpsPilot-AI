@@ -1,0 +1,15 @@
+groups:
+  - name: opspilot-application-alerts
+    rules:
+      - alert: HighHTTP500Errors
+        expr: increase(opspilot_http_errors_total{path="/simulate-error"}[5m]) >= 3
+        for: 15s
+
+        labels:
+          severity: warning
+          service: sample-app
+          path: /simulate-error
+
+        annotations:
+          summary: "High HTTP 500 errors detected"
+          description: "The sample application generated at least 3 HTTP 500 errors within five minutes."

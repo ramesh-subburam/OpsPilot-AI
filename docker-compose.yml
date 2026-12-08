@@ -1,0 +1,112 @@
+services:
+  sample-app:
+    build:
+      context: .
+      dockerfile: sample-app/Dockerfile
+    container_name: opspilot-sample-app
+    environment:
+      OPSPILOT_LOG_FILE: /var/log/opspilot/app.log
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      OPSPILOT_DB_PATH: /app/data/opspilot.db
+      K8S_API_URL: https://kubernetes.docker.internal:6443
+      K8S_TOKEN_FILE: /var/run/opspilot-k8s/token
+      K8S_CA_FILE: /var/run/opspilot-k8s/ca.crt
+      K8S_NAMESPACE: opspilot-lab
+    volumes:
+      - app-logs:/var/log/opspilot
+      - incident-data:/app/data
+      - ./secrets/k8s:/var/run/opspilot-k8s:ro
+    ports:
+      - "127.0.0.1:8001:8000"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: opspilot-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    depends_on:
+      - sample-app
+      - alertmanager
+
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: opspilot-loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./monitoring/loki/loki-config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    command:
+      - "-config.file=/etc/loki/config.yaml"
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    container_name: opspilot-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - app-logs:/var/log/opspilot:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: opspilot-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: opspilot-alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    depends_on:
+      - sample-app
+    restart: unless-stopped
+
+volumes:
+  app-logs:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+  alloy-data:
+  alertmanager-data:
+  incident-data:

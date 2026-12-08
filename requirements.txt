@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+httpx
+langgraph
+google-genai
+pytest
+ruff
+streamlit
+kubernetes

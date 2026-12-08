@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+prometheus-client
+langgraph
+google-genai
+httpx
+python-dotenv
+pydantic
+kubernetes
