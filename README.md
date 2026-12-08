@@ -663,3 +663,32 @@ GitHub: https://github.com/ramesh-subburam/OpsPilot-AI
 
 No open-source license has been added yet. Until a license is selected, the project is publicly visible but reuse and redistribution are not automatically granted.
 
+
+## 📸 Project Screenshots
+
+### 1. AI Incident Investigation Dashboard
+
+View incident history, investigation reports, validation results and operator feedback.
+
+![OpsPilot AI Incident Dashboard](docs/screenshots/1.png)
+
+![OpsPilot AI Incident Dashboard](docs/screenshots/3.png)
+
+![OpsPilot AI Incident Dashboard](docs/screenshots/4.png)
+
+![OpsPilot AI Incident Dashboard](docs/screenshots/5.png)
+
+![OpsPilot AI Incident Dashboard](docs/screenshots/6.png)
+
+### 2. Grafana Monitoring Dashboard
+
+Monitor application performance and infrastructure metrics through Grafana.
+
+![Grafana Monitoring Dashboard](docs/screenshots/7.png)
+
+### 3. Kubernetes CrashLoop Detection
+
+Prometheus detects containers entering the CrashLoopBackOff state.
+
+![Prometheus Kubernetes CrashLoop](docs/screenshots/8.png)
+
